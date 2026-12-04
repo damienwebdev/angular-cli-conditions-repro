@@ -1,12 +1,11 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from '@angular/core';
+import { MODE } from 'cond-pkg/mode';
+import { MODULE } from 'cond-pkg/module';
 
 @Component({
-  imports: [RouterOutlet],
   selector: 'app-root',
-  styleUrl: './app.css',
-  templateUrl: './app.html',
+  template: '<p id="value">{{ value }}</p>',
 })
 export class App {
-  protected readonly title = signal('base');
+  protected readonly value = `${MODE} ${MODULE}`;
 }
