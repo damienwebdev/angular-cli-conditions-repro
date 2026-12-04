@@ -1,34 +1,27 @@
-# Angular CLI `conditions` reproductions
+# ng serve prebundles packages without the build `conditions`
 
-Reproductions for gaps in how `@angular/build` applies the build target's `conditions` option. Each branch is a fresh `ng new repro --ssr --defaults` app plus the changes for one issue. `main` has only the base app and `cond-pkg`.
+The build target sets `"conditions": ["my-condition"]`. `ng build` resolves `cond-pkg` to its `my-condition` export, but `ng serve` prebundles `cond-pkg` with Vite's dependency optimizer, which does not get the build `conditions`, so the dev server renders the default export.
 
-| Branch | Problem |
-| --- | --- |
-| [`serve-prebundle`](../../tree/serve-prebundle) | `ng serve` prebundles packages without `conditions` |
-| [`vitest`](../../tree/vitest) | `ng test` (vitest) resolves packages without `conditions` |
-| [`karma`](../../tree/karma) | `ng test` (karma) builds without `conditions` |
-| [`tsconfig-custom-conditions`](../../tree/tsconfig-custom-conditions) | The build drops tsconfig `customConditions` when `conditions` is not set |
-| [`default-conditions`](../../tree/default-conditions) | Setting `conditions` removes `module` and `development`/`production` |
+## Steps
 
-## cond-pkg
-
-`cond-pkg/` is a small package that exports a different value per condition. It is installed from `cond-pkg-1.0.0.tgz` so that it is a regular package in `node_modules`, not a symlink.
-
-| Import | Condition | Value |
-| --- | --- | --- |
-| `cond-pkg` | `my-condition` | `RESOLVED_CUSTOM`, plus a `customOnly` export |
-| `cond-pkg` | none | `RESOLVED_DEFAULT` |
-| `cond-pkg/mode` | `development` / `production` / none | `CONDPKG_MODE_DEVELOPMENT` / `CONDPKG_MODE_PRODUCTION` / `CONDPKG_MODE_NONE` |
-| `cond-pkg/module` | `module` / none | `CONDPKG_MODULE_MODULE` / `CONDPKG_MODULE_NONE` |
-
-## Environment
-
-```text
-Angular CLI       : 22.3.0
-Angular           : 22.3.2
-Node.js           : 24.19.0
-Package Manager   : npm 11.17.0
-Operating System  : linux x64
-vitest            : 5.1.2
-typescript        : 6.0.3
+```sh
+npm ci
+npx ng build --configuration development
+grep -ho 'RESOLVED_[A-Z]*' dist/repro/browser/*.js dist/repro/server/*.mjs | sort -u
+npx ng serve
+curl -s http://localhost:4200/ | grep -o '<p[^>]*id="value"[^>]*>[^<]*'
+grep -o 'RESOLVED_[A-Z]*' .angular/cache/*/repro/dev-server/vite/deps/cond-pkg.js
 ```
+
+## Expected
+
+`ng serve` renders `RESOLVED_CUSTOM`, the same as `ng build`.
+
+## Actual
+
+- `ng build`: `RESOLVED_CUSTOM` in the browser and server bundles.
+- `ng serve`: the page renders `RESOLVED_DEFAULT`, and the prebundled `cond-pkg.js` contains `RESOLVED_DEFAULT`.
+
+Setting `"prebundle": false` or `"prebundle": { "exclude": ["cond-pkg"] }` on the serve target renders `RESOLVED_CUSTOM`.
+
+See [`main`](../../tree/main) for `cond-pkg` and the environment.
