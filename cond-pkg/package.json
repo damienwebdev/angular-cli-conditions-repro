@@ -1,0 +1,27 @@
+{
+  "name": "cond-pkg",
+  "version": "1.0.0",
+  "description": "Exports a different value for each package export condition.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "my-condition": {
+        "types": "./custom.d.ts",
+        "default": "./custom.mjs"
+      },
+      "types": "./default.d.ts",
+      "default": "./default.mjs"
+    },
+    "./mode": {
+      "types": "./mode.d.ts",
+      "development": "./mode-development.mjs",
+      "production": "./mode-production.mjs",
+      "default": "./mode-default.mjs"
+    },
+    "./module": {
+      "types": "./module.d.ts",
+      "module": "./module-module.mjs",
+      "default": "./module-default.mjs"
+    }
+  }
+}

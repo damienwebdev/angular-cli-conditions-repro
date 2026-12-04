@@ -1,0 +1,1 @@
+export const MODULE = 'CONDPKG_MODULE_NONE';
