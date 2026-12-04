@@ -1,34 +1,26 @@
-# Angular CLI `conditions` reproductions
+# Setting `conditions` removes `module` and `development`/`production`
 
-Reproductions for gaps in how `@angular/build` applies the build target's `conditions` option. Each branch is a fresh `ng new repro --ssr --defaults` app plus the changes for one issue. `main` has only the base app and `cond-pkg`.
+`src/app/app.ts` imports `cond-pkg/mode` (`development`, `production` or neither) and `cond-pkg/module` (`module` or neither). The last commit adds `"conditions": ["my-condition"]` to the build target. After that change, neither `module` nor `development`/`production` is resolved, because `conditions` replaces Angular's default conditions.
 
-| Branch | Problem |
-| --- | --- |
-| [`serve-prebundle`](../../tree/serve-prebundle) | `ng serve` prebundles packages without `conditions` |
-| [`vitest`](../../tree/vitest) | `ng test` (vitest) resolves packages without `conditions` |
-| [`karma`](../../tree/karma) | `ng test` (karma) builds without `conditions` |
-| [`tsconfig-custom-conditions`](../../tree/tsconfig-custom-conditions) | The build drops tsconfig `customConditions` when `conditions` is not set |
-| [`default-conditions`](../../tree/default-conditions) | Setting `conditions` removes `module` and `development`/`production` |
+## Steps
 
-## cond-pkg
-
-`cond-pkg/` is a small package that exports a different value per condition. It is installed from `cond-pkg-1.0.0.tgz` so that it is a regular package in `node_modules`, not a symlink.
-
-| Import | Condition | Value |
-| --- | --- | --- |
-| `cond-pkg` | `my-condition` | `RESOLVED_CUSTOM`, plus a `customOnly` export |
-| `cond-pkg` | none | `RESOLVED_DEFAULT` |
-| `cond-pkg/mode` | `development` / `production` / none | `CONDPKG_MODE_DEVELOPMENT` / `CONDPKG_MODE_PRODUCTION` / `CONDPKG_MODE_NONE` |
-| `cond-pkg/module` | `module` / none | `CONDPKG_MODULE_MODULE` / `CONDPKG_MODULE_NONE` |
-
-## Environment
-
-```text
-Angular CLI       : 22.3.0
-Angular           : 22.3.2
-Node.js           : 24.19.0
-Package Manager   : npm 11.17.0
-Operating System  : linux x64
-vitest            : 5.1.2
-typescript        : 6.0.3
+```sh
+npm ci
+git checkout HEAD~1
+npx ng build
+grep -ho 'CONDPKG_[A-Z_]*' dist/repro/browser/*.js | sort -u
+git checkout default-conditions
+npx ng build
+grep -ho 'CONDPKG_[A-Z_]*' dist/repro/browser/*.js | sort -u
 ```
+
+## Expected
+
+A way to add `my-condition` and keep `module` and `production` (or `development` for the development configuration).
+
+## Actual
+
+- Without `conditions`: `CONDPKG_MODE_PRODUCTION CONDPKG_MODULE_MODULE`
+- With `"conditions": ["my-condition"]`: `CONDPKG_MODE_NONE CONDPKG_MODULE_NONE`
+
+See [`main`](../../tree/main) for `cond-pkg` and the environment.
